@@ -61,7 +61,12 @@ classifier_llm = ChatGroq(
 #   )
 # ---------------------------------------------------------------------------
 # TODO 1 START
-llamaguard_llm = None  # replace this line
+llamaguard_llm = ChatGroq(
+    api_key=GROQ_API_KEY,
+    model=LLAMAGUARD_MODEL,
+    temperature=0.0,
+    max_tokens=LLAMAGUARD_MAX_TOKENS,
+)
 # TODO 1 END
 
 # ---------------------------------------------------------------------------

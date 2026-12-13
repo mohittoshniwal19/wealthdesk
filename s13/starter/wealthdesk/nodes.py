@@ -98,7 +98,13 @@ def _init_vectorstore() -> None:
 # ---------------------------------------------------------------------------
 # TODO 2 START
 def _llamaguard_safe(message: str) -> tuple[bool, float]:
-    raise NotImplementedError("TODO 2: implement _llamaguard_safe()")
+    try:
+        result = llamaguard_llm.invoke([HumanMessage(content=message)])
+        score  = float(result.content.strip())
+        return score < LLAMAGUARD_THRESHOLD, score
+    except Exception as e:
+        print(f"[WealthDesk] LlamaGuard check failed, failing open: {e}")
+        return True, -1.0
 # TODO 2 END
 
 
@@ -126,7 +132,25 @@ def _llamaguard_safe(message: str) -> tuple[bool, float]:
 # TODO 3 START
 @traceable(name="input_guard")
 def guard(state: WealthDeskState) -> dict:
-    raise NotImplementedError("TODO 3: implement guard()")
+    raw = state["customer_message"]
+    msg = unicodedata.normalize("NFKD", _INVISIBLE_UNICODE_RE.sub("", raw))
+
+    # Layer 1a — PII (DPDP Act 2023)
+    for pattern in _pii_compiled:
+        if pattern.search(msg):
+            return {"blocked_reason": "pii", "llamaguard_score": -1.0}
+
+    # Layer 1b — keyword injection
+    for pattern in _injection_compiled:
+        if pattern.search(msg):
+            return {"blocked_reason": "injection", "llamaguard_score": -1.0}
+
+    # Layer 2 — Llama Prompt Guard 2 (semantic)
+    safe, score = _llamaguard_safe(msg)
+    if not safe:
+        return {"blocked_reason": "llamaguard", "llamaguard_score": score}
+
+    return {"blocked_reason": "", "llamaguard_score": score}
 # TODO 3 END
 
 
@@ -152,7 +176,22 @@ def guard(state: WealthDeskState) -> dict:
 # ---------------------------------------------------------------------------
 # TODO 4 START
 def blocked(state: WealthDeskState) -> dict:
-    raise NotImplementedError("TODO 4: implement blocked()")
+    reason = state.get("blocked_reason", "injection")
+    if reason == "pii":
+        response = GUARD_PII_RESPONSE
+    elif reason == "llamaguard":
+        response = GUARD_UNSAFE_RESPONSE
+    else:
+        response = GUARD_BLOCKED_RESPONSE
+
+    return {
+        "response":   response,
+        "specialist": "guard",
+        "history":    state.get("history", []) + [
+            {"role": "user",      "content": state["customer_message"]},
+            {"role": "assistant", "content": response},
+        ],
+    }
 # TODO 4 END
 
 
@@ -165,7 +204,7 @@ def blocked(state: WealthDeskState) -> dict:
 # ---------------------------------------------------------------------------
 # TODO 5 START
 def route_guard(state: WealthDeskState) -> str:
-    raise NotImplementedError("TODO 5: implement route_guard()")
+    return "blocked" if state.get("blocked_reason") else "classify"
 # TODO 5 END
 
 

@@ -51,6 +51,15 @@ def build_graph(checkpointer=None):
     # wired below — do not change it.
     # ---------------------------------------------------------------------------
     # TODO 6 START — add your guard/blocked node registrations and edges here
+    builder.add_node("guard",   guard)
+    builder.add_node("blocked", blocked)
+
+    builder.add_edge(START, "guard")
+    builder.add_conditional_edges("guard", route_guard, {
+        "classify": "classify",
+        "blocked":  "blocked",
+    })
+    builder.add_edge("blocked", END)
 
     # TODO 6 END
 

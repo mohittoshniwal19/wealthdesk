@@ -1,0 +1,14 @@
+{
+	"mcpServers": {
+		"wealthdesk-tools": {
+			"type": "stdio",
+			"command": "D:\\TestFrameworks\\AppliedAIAutomation\\wealthdesk\\.venv\\Scripts\\python.exe",
+			"args": [
+				"D:\\TestFrameworks\\AppliedAIAutomation\\wealthdesk\\s07\\solution\\mcp_server.py"
+			],
+			"tools": [
+				"*"
+			]
+		}
+	}
+}
